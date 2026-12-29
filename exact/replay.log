@@ -1,0 +1,9 @@
+Replaying 225 safe declarations from 16 project modules. Unsafe/partial skipped: 0.
+Kernel replay OK: JSP793.Paper.maximum
+Kernel replay OK: JSP793.Paper.squares
+Kernel replay OK: JSP793.Paper.realization
+Kernel replay OK: JSP793.Paper.uniform
+Kernel replay OK: JSP793.Max.maximizing_compact
+Kernel replay OK: JSP793.small_any_disk
+Kernel replay OK: JSP793.Paper.double_value
+Kernel replay OK: JSP793.Paper.sum_eq

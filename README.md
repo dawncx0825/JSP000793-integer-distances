@@ -1,4 +1,14 @@
-# Interleaved rectangles and integer distances in the plane
+# The maximum area avoiding integer distances in a disk
+
+Xiru An · [JSP-000793](https://github.com/TheJustinSunPrize/awards/blob/main/problems/catalog-0701-0800.md#JSP-000793) · [Erdős 953](https://www.erdosproblems.com/953)
+
+[Prescribed-radius paper](exact/paper/disk.pdf) · [Main Lean theorem](exact/lean/Paper.lean#L70-L91) · [Theorem index](exact/INDEX.md) · [Reproduction](exact/README.md#reproduction)
+
+Theorem A gives a nonnegative series for the maximum admissible area at every radius. It proves attainment and bounds every competitor. Theorems B and C establish finite square witnesses for partial sums, uniform convergence and subsequential compactness. Corollary D covers the small-disk case.
+
+The paper and its standalone Lean project are in [exact/](exact). To check the submission from this repository root, run `bash exact/verify.sh`. The earlier growth estimates below have a separate build and dependencies.
+
+## Interleaved rectangles and integer distances in the plane
 
 Xiru An · [JSP-000793](https://github.com/TheJustinSunPrize/awards/blob/main/problems/catalog-0701-0800.md#JSP-000793) · [Erdős 953](https://www.erdosproblems.com/953) · [Erdős 466](https://www.erdosproblems.com/466)
 

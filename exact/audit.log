@@ -1,0 +1,277 @@
+def JSP793.Avoids : Set JSP793.Plane → Prop :=
+fun E => ∀ x ∈ E, ∀ y ∈ E, x ≠ y → ∀ (k : ℕ), 0 < k → dist x y ≠ ↑k
+def JSP793.Areas : ℝ → Set ℝ :=
+fun R => {a | ∃ E, MeasurableSet E ∧ E ⊆ Metric.ball 0 R ∧ JSP793.Avoids E ∧ JSP793.area E = a}
+def JSP793.LebAreas : Set JSP793.Plane → Set ℝ :=
+fun D => {a | ∃ E, MeasureTheory.NullMeasurableSet E MeasureTheory.volume ∧ E ⊆ D ∧ JSP793.Avoids E ∧ JSP793.area E = a}
+def JSP793.M : ℝ → ℝ :=
+fun R => sSup (JSP793.Areas R)
+def JSP793.Mesh.permitted : ℕ → ℕ → Finset JSP793.Mesh.Site → Prop :=
+fun n m S =>
+  (∀ p ∈ S, 2 ≤ m ∧ JSP793.Mesh.norm2 p < (↑m - 2) ^ 2) ∧
+    ∀ p ∈ S,
+      ∀ q ∈ S,
+        ∀ k ∈ Finset.range (2 * m + 1),
+          0 < k → JSP793.Mesh.norm2 (p - q) < (↑n * ↑k - 4) ^ 2 ∨ (↑n * ↑k + 4) ^ 2 < JSP793.Mesh.norm2 (p - q)
+def JSP793.Mesh.square : ℕ → Finset JSP793.Mesh.Site :=
+fun m => Finset.Icc (-↑m) ↑m ×ˢ Finset.Icc (-↑m) ↑m
+def JSP793.Mesh.candidates : ℕ → ℕ → Finset (Finset JSP793.Mesh.Site) :=
+fun n m => Finset.filter (JSP793.Mesh.permitted n m) (JSP793.Mesh.square m).powerset
+def JSP793.Mesh.alpha : ℕ → ℕ → ℕ :=
+fun n m => (JSP793.Mesh.candidates n m).sup Finset.card
+def JSP793.Mesh.cell : ℕ → JSP793.Mesh.Site → Set JSP793.Plane :=
+fun n p =>
+  {x | ∀ (i : Fin 2), (JSP793.Mesh.anchor n p).ofLp i ≤ x.ofLp i ∧ x.ofLp i < (JSP793.Mesh.anchor n p).ofLp i + 1 / ↑n}
+def JSP793.Mesh.region : ℕ → Finset JSP793.Mesh.Site → Set JSP793.Plane :=
+fun n S => ⋃ p ∈ S, JSP793.Mesh.cell n p
+def JSP793.Mesh.value : ℝ → ℕ → ℝ :=
+fun R n => ↑(JSP793.Mesh.alpha n ⌊↑n * R⌋₊) / ↑n ^ 2
+def JSP793.Mesh.base : ℕ → ℕ :=
+fun m => 2 ^ (JSP793.Mesh.square m).card + 1
+def JSP793.Mesh.total : ℕ → ℕ → ℕ :=
+fun n m => ∑ S ∈ JSP793.Mesh.candidates n m, JSP793.Mesh.base m ^ S.card
+def JSP793.Mesh.digit : ℕ → ℕ → ℕ :=
+fun n m => Nat.log (JSP793.Mesh.base m) (JSP793.Mesh.total n m)
+def JSP793.Paper.scale : ℕ → ℕ :=
+fun j => 2 ^ (j + 3)
+def JSP793.Paper.stage : ℝ → ℕ → ℝ :=
+fun R j => ↑(JSP793.Mesh.digit (JSP793.Paper.scale j) ⌊↑(JSP793.Paper.scale j) * R⌋₊) / ↑(JSP793.Paper.scale j) ^ 2
+def JSP793.Paper.term : ℝ → ℕ → ℝ :=
+fun R x =>
+  match x with
+  | 0 => JSP793.Paper.stage R 0
+  | j.succ => JSP793.Paper.stage R (j + 1) - JSP793.Paper.stage R j
+JSP793.Paper.maximum {c : JSP793.Plane} {R : ℝ} {D : Set JSP793.Plane} (hr : 0 ≤ R) (hi : Metric.ball c R ⊆ D)
+  (ho : D ⊆ Metric.closedBall c R) :
+  (∀ (j : ℕ), 0 ≤ JSP793.Paper.term R j) ∧
+    HasSum (JSP793.Paper.term R) (JSP793.M R) ∧
+      Filter.Tendsto (JSP793.Mesh.value R) Filter.atTop (nhds (JSP793.M R)) ∧
+        ∃ E,
+          MeasureTheory.NullMeasurableSet E MeasureTheory.volume ∧
+            E ⊆ D ∧
+              (∀ x ∈ E, ∀ y ∈ E, x ≠ y → ∀ (k : ℕ), 0 < k → dist x y ≠ ↑k) ∧
+                MeasureTheory.volume E = ENNReal.ofReal (∑' (j : ℕ), JSP793.Paper.term R j) ∧
+                  ∀ (F : Set JSP793.Plane),
+                    MeasureTheory.NullMeasurableSet F MeasureTheory.volume →
+                      F ⊆ D →
+                        (∀ x ∈ F, ∀ y ∈ F, x ≠ y → ∀ (k : ℕ), 0 < k → dist x y ≠ ↑k) →
+                          MeasureTheory.volume F ≤ MeasureTheory.volume E
+'JSP793.Paper.maximum' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Paper.realization {c : JSP793.Plane} {R : ℝ} {D : Set JSP793.Plane} (hr : 0 ≤ R) (hi : Metric.ball c R ⊆ D)
+  (ho : D ⊆ Metric.closedBall c R) (j : ℕ) :
+  ∑ i ∈ Finset.range (j + 1), JSP793.Paper.term R i = JSP793.Mesh.value R (JSP793.Paper.scale j) ∧
+    ∑ i ∈ Finset.range (j + 1), JSP793.Paper.term R i ∈ JSP793.LebAreas D
+'JSP793.Paper.realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Paper.squares {R : ℝ} (hr : 0 ≤ R) (j : ℕ) :
+  ∃ S,
+    MeasurableSet (JSP793.Mesh.region (JSP793.Paper.scale j) S) ∧
+      JSP793.Mesh.region (JSP793.Paper.scale j) S ⊆ Metric.ball 0 R ∧
+        JSP793.Avoids (JSP793.Mesh.region (JSP793.Paper.scale j) S) ∧
+          JSP793.area (JSP793.Mesh.region (JSP793.Paper.scale j) S) = ∑ i ∈ Finset.range (j + 1), JSP793.Paper.term R i
+'JSP793.Paper.squares' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Paper.uniform (L ε : ℝ) (hL : 0 < L) (he : 0 < ε) :
+  ∃ J,
+    ∀ (j : ℕ),
+      J ≤ j →
+        ∀ (R : ℝ),
+          0 ≤ R →
+            R ≤ L →
+              0 ≤ JSP793.M R - ∑ i ∈ Finset.range (j + 1), JSP793.Paper.term R i ∧
+                JSP793.M R - ∑ i ∈ Finset.range (j + 1), JSP793.Paper.term R i < ε
+'JSP793.Paper.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.maximizing_compact {R : ℝ} (E : ℕ → Set JSP793.Plane) (hm : ∀ (n : ℕ), MeasurableSet (E n))
+  (hs : ∀ (n : ℕ), E n ⊆ JSP793.Max.dom R) (ha : ∀ (n : ℕ), JSP793.Avoids (E n))
+  (he : Filter.Tendsto (fun n => JSP793.area (E n)) Filter.atTop (nhds (JSP793.M R))) :
+  ∃ T,
+    MeasurableSet T ∧
+      T ⊆ JSP793.Max.dom R ∧
+        JSP793.Avoids T ∧
+          JSP793.area T = JSP793.M R ∧
+            ∃ φ, StrictMono φ ∧ Filter.Tendsto (fun n => JSP793.area (symmDiff (E (φ n)) T)) Filter.atTop (nhds 0)
+'JSP793.Max.maximizing_compact' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.small_any_disk {c : JSP793.Plane} {R : ℝ} {D : Set JSP793.Plane} (hR : 0 ≤ R) (hr : R ≤ 1 / 2)
+  (hi : Metric.ball c R ⊆ D) (ho : D ⊆ Metric.closedBall c R) : IsGreatest (JSP793.LebAreas D) (Real.pi * R ^ 2)
+'JSP793.small_any_disk' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.disk_areas {c : JSP793.Plane} {R : ℝ} {D : Set JSP793.Plane} (hi : Metric.ball c R ⊆ D)
+  (ho : D ⊆ Metric.closedBall c R) : JSP793.LebAreas D = JSP793.Areas R
+'JSP793.disk_areas' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.area_zero (R : ℝ) : 0 ∈ JSP793.Areas R
+'JSP793.area_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.bounded (R : ℝ) : BddAbove (JSP793.Areas R)
+'JSP793.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.small_disk {r : ℝ} (hr : 0 ≤ r) (h : r ≤ 1 / 2) : JSP793.M r = Real.pi * r ^ 2 ∧ Real.pi * r ^ 2 ∈ JSP793.Areas r
+'JSP793.small_disk' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.index_iff {n : ℕ} (hn : 0 < n) {x : JSP793.Plane} {p : JSP793.Mesh.Site} :
+  x ∈ JSP793.Mesh.cell n p ↔ JSP793.Mesh.index n x = p
+'JSP793.Mesh.index_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.near {n : ℕ} (hn : 0 < n) {p : JSP793.Mesh.Site} {x : JSP793.Plane} (h : x ∈ JSP793.Mesh.cell n p) :
+  dist x (JSP793.Mesh.anchor n p) ≤ 2 / ↑n
+'JSP793.Mesh.near' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.region_meas (n : ℕ) (S : Finset JSP793.Mesh.Site) : MeasurableSet (JSP793.Mesh.region n S)
+'JSP793.Mesh.region_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.region_area {n : ℕ} (hn : 0 < n) (S : Finset JSP793.Mesh.Site) :
+  JSP793.area (JSP793.Mesh.region n S) = ↑S.card / ↑n ^ 2
+'JSP793.Mesh.region_area' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.valid_radius {n m : ℕ} {p : JSP793.Mesh.Site} (hn : 0 < n)
+  (hp : 2 ≤ m ∧ JSP793.Mesh.norm2 p < (↑m - 2) ^ 2) : ↑n * dist (JSP793.Mesh.anchor n p) 0 + 2 < ↑m
+'JSP793.Mesh.valid_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.valid_gap {n m : ℕ} (hn : 5 ≤ n) {S : Finset JSP793.Mesh.Site} (hs : JSP793.Mesh.permitted n m S)
+  {p q : JSP793.Mesh.Site} (hp : p ∈ S) (hq : q ∈ S) {k : ℕ} (hk : 0 < k) :
+  4 < |↑n * dist (JSP793.Mesh.anchor n p) (JSP793.Mesh.anchor n q) - ↑n * ↑k|
+'JSP793.Mesh.valid_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.change_dist {n : ℕ} (hn : 0 < n) {p q : JSP793.Mesh.Site} {x y : JSP793.Plane}
+  (hp : x ∈ JSP793.Mesh.cell n p) (hq : y ∈ JSP793.Mesh.cell n q) :
+  |↑n * dist (JSP793.Mesh.anchor n p) (JSP793.Mesh.anchor n q) - ↑n * dist x y| ≤ 4
+'JSP793.Mesh.change_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.winner (n m : ℕ) : ∃ S ⊆ JSP793.Mesh.square m, JSP793.Mesh.permitted n m S ∧ S.card = JSP793.Mesh.alpha n m
+'JSP793.Mesh.winner' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.safe_region {n : ℕ} (hn : 5 ≤ n) {R : ℝ} (hR : 0 ≤ R) :
+  ∃ S,
+    MeasurableSet (JSP793.Mesh.region n S) ∧
+      JSP793.Mesh.region n S ⊆ Metric.ball 0 R ∧
+        JSP793.Avoids (JSP793.Mesh.region n S) ∧ JSP793.area (JSP793.Mesh.region n S) = JSP793.Mesh.value R n
+'JSP793.Mesh.safe_region' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.margins {K : Set JSP793.Plane} {R : ℝ} (hK : IsCompact K) (hsub : K ⊆ Metric.ball 0 R)
+  (havoid : JSP793.Avoids K) :
+  ∃ η, 0 < η ∧ (∀ x ∈ K, dist x 0 + η < R) ∧ ∀ x ∈ K, ∀ y ∈ K, ∀ (k : ℕ), 0 < k → η < |dist x y - ↑k|
+'JSP793.Mesh.margins' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.site_bound {n m : ℕ} (hn : 0 < n) {p : JSP793.Mesh.Site}
+  (h : ↑n * dist (JSP793.Mesh.anchor n p) 0 + 2 < ↑m) :
+  p ∈ JSP793.Mesh.square m ∧ 2 ≤ m ∧ JSP793.Mesh.norm2 p < (↑m - 2) ^ 2
+'JSP793.Mesh.site_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.pair_guard {n k : ℕ} (hn : 0 < n) {p q : JSP793.Mesh.Site}
+  (h : 4 < |↑n * dist (JSP793.Mesh.anchor n p) (JSP793.Mesh.anchor n q) - ↑n * ↑k|) :
+  JSP793.Mesh.norm2 (p - q) < (↑n * ↑k - 4) ^ 2 ∨ (↑n * ↑k + 4) ^ 2 < JSP793.Mesh.norm2 (p - q)
+'JSP793.Mesh.pair_guard' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.cover {n : ℕ} (hn : 0 < n) {K : Set JSP793.Plane} {η R : ℝ} (hnη : 8 < ↑n * η)
+  (hr : ∀ x ∈ K, dist x 0 + η < R) (hg : ∀ x ∈ K, ∀ y ∈ K, ∀ (k : ℕ), 0 < k → η < |dist x y - ↑k|) :
+  JSP793.area K ≤ JSP793.Mesh.value R n
+'JSP793.Mesh.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.eventual_lower {R a : ℝ} (ha : a < JSP793.M R) :
+  ∀ᶠ (n : ℕ) in Filter.atTop, ∀ (S : ℝ), R ≤ S → a < JSP793.Mesh.value S n
+'JSP793.Mesh.eventual_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.exact_area {R : ℝ} (hR : 0 ≤ R) : Filter.Tendsto (JSP793.Mesh.value R) Filter.atTop (nhds (JSP793.M R))
+'JSP793.Mesh.exact_area' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.digit_eq (n m : ℕ) : JSP793.Mesh.digit n m = JSP793.Mesh.alpha n m
+'JSP793.Mesh.digit_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Paper.stage_eq (R : ℝ) (j : ℕ) : JSP793.Paper.stage R j = JSP793.Mesh.value R (JSP793.Paper.scale j)
+'JSP793.Paper.stage_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.alpha_mono {n m l : ℕ} (hn : 5 ≤ n) (hl : m ≤ l) : JSP793.Mesh.alpha n m ≤ JSP793.Mesh.alpha n l
+'JSP793.Mesh.alpha_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.child_injective : Function.Injective fun z => JSP793.Mesh.child z.1 z.2
+'JSP793.Mesh.child_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.child_dist {n : ℕ} (hn : 0 < n) (p : JSP793.Mesh.Site) (b : JSP793.Mesh.Bits) :
+  2 * ↑n * dist (JSP793.Mesh.anchor (2 * n) (JSP793.Mesh.child p b)) (JSP793.Mesh.anchor n p) ≤ 2
+'JSP793.Mesh.child_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Mesh.double {n m : ℕ} (hn : 5 ≤ n) : 4 * JSP793.Mesh.alpha n m ≤ JSP793.Mesh.alpha (2 * n) (2 * m)
+'JSP793.Mesh.double' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Paper.double_value {n : ℕ} (hn : 5 ≤ n) {R : ℝ} (hr : 0 ≤ R) :
+  JSP793.Mesh.value R n ≤ JSP793.Mesh.value R (2 * n)
+'JSP793.Paper.double_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Paper.term_nonneg {R : ℝ} (hr : 0 ≤ R) (j : ℕ) : 0 ≤ JSP793.Paper.term R j
+'JSP793.Paper.term_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Paper.telescope (R : ℝ) (j : ℕ) : ∑ i ∈ Finset.range (j + 1), JSP793.Paper.term R i = JSP793.Paper.stage R j
+'JSP793.Paper.telescope' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Paper.sum_eq {R : ℝ} (hr : 0 ≤ R) : HasSum (JSP793.Paper.term R) (JSP793.M R)
+'JSP793.Paper.sum_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.annulus {r R : ℝ} (hr : 0 ≤ r) (h : r ≤ R) : JSP793.M R ≤ JSP793.M r + Real.pi * (R ^ 2 - r ^ 2)
+'JSP793.annulus' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.uniform_disk (L ε : ℝ) (hL : 0 < L) (hε : 0 < ε) :
+  ∃ N,
+    ∀ (n : ℕ),
+      N ≤ n → ∀ (R : ℝ), 0 ≤ R → R ≤ L → JSP793.Mesh.value R n ≤ JSP793.M R ∧ JSP793.M R < JSP793.Mesh.value R n + ε
+'JSP793.uniform_disk' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.flag_disk {R : ℝ} {S : Set JSP793.Plane} (hm : MeasurableSet S) (hs : S ⊆ JSP793.Max.dom R) :
+  JSP793.Max.OnDisk R (JSP793.Max.flag S)
+'JSP793.Max.flag_disk' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.flag_mass {R : ℝ} {S : Set JSP793.Plane} (hm : MeasurableSet S) (hs : S ⊆ JSP793.Max.dom R) :
+  ∫ (x : JSP793.Plane), JSP793.Max.flag S x ∂JSP793.Max.diskμ R = JSP793.area S
+'JSP793.Max.flag_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.seq_weak (u : ℕ → JSP793.Max.Fn) (hu : ∀ (n : ℕ), JSP793.Max.UnitFn (u n))
+  (μ : MeasureTheory.Measure JSP793.Plane) [MeasureTheory.IsFiniteMeasure μ] :
+  ∃ φ,
+    StrictMono φ ∧
+      ∃ f,
+        JSP793.Max.UnitFn f ∧
+          ∀ (g : JSP793.Max.Fn),
+            MeasureTheory.MemLp g 2 μ →
+              Filter.Tendsto (fun n => ∫ (x : JSP793.Plane), u (φ n) x * g x ∂μ) Filter.atTop
+                (nhds (∫ (x : JSP793.Plane), f x * g x ∂μ))
+'JSP793.Max.seq_weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.compact_disk {R : ℝ} {u : ℕ → JSP793.Max.Fn} (hu : ∀ (n : ℕ), JSP793.Max.OnDisk R (u n)) :
+  ∃ φ, StrictMono φ ∧ ∃ f, JSP793.Max.OnDisk R f ∧ JSP793.Max.Weak R (u ∘ φ) f
+'JSP793.Max.compact_disk' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.weak_ac {μ : MeasureTheory.Measure JSP793.Plane} [MeasureTheory.IsFiniteMeasure μ] {u : ℕ → JSP793.Max.Fn}
+  {f : JSP793.Max.Fn} (hu : ∀ (n : ℕ), JSP793.Max.UnitFn (u n)) (hf : JSP793.Max.UnitFn f)
+  (ht :
+    ∀ (g : JSP793.Max.Fn),
+      MeasureTheory.MemLp g 2 μ →
+        Filter.Tendsto (fun n => ∫ (x : JSP793.Plane), u n x * g x ∂μ) Filter.atTop
+          (nhds (∫ (x : JSP793.Plane), f x * g x ∂μ)))
+  (ν : MeasureTheory.Measure JSP793.Plane) [MeasureTheory.IsFiniteMeasure ν] (hac : ν.AbsolutelyContinuous μ) :
+  Filter.Tendsto (fun n => ∫ (x : JSP793.Plane), u n x - f x ∂ν) Filter.atTop (nhds 0)
+'JSP793.Max.weak_ac' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.test_global {R : ℝ} {f : JSP793.Max.Fn} {u : ℕ → JSP793.Max.Fn} (hu : ∀ (n : ℕ), JSP793.Max.OnDisk R (u n))
+  (hf : JSP793.Max.OnDisk R f) (ht : JSP793.Max.Weak R u f) (ν : MeasureTheory.Measure JSP793.Plane)
+  [MeasureTheory.IsFiniteMeasure ν] (ha : ν.AbsolutelyContinuous MeasureTheory.volume) :
+  Filter.Tendsto (fun n => ∫ (x : JSP793.Plane), u n x - f x ∂ν) Filter.atTop (nhds 0)
+'JSP793.Max.test_global' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.arc_len (w : JSP793.Plane) {s : ℝ} (hs : s ∈ JSP793.Max.seg) : ‖JSP793.Max.arc w s‖ = ‖w‖
+'JSP793.Max.arc_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.arc_zero (w : JSP793.Plane) : JSP793.Max.arc w 0 = w
+'JSP793.Max.arc_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.decode {w : JSP793.Plane} (hw : w ≠ 0) (x : JSP793.Plane) {s t : ℝ} (hs : s ∈ JSP793.Max.seg)
+  (ht : t ∈ JSP793.Max.seg) (hne : s ≠ t) :
+  have z := x - JSP793.Max.arc w s + JSP793.Max.arc w t;
+  have p := (z.ofLp 0, z.ofLp 1);
+  JSP793.Max.Y w x p ≠ 0 ∧
+    0 < JSP793.Max.rad (JSP793.Max.X w x p) (JSP793.Max.Y w x p) ∧ JSP793.Max.decoder w x p = (s, t)
+'JSP793.Max.decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.smooth_decoder (w x : JSP793.Plane) : DifferentiableOn ℝ (JSP793.Max.decoder w x) (JSP793.Max.Dm w x)
+'JSP793.Max.smooth_decoder' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.chord_ac {w : JSP793.Plane} (hw : w ≠ 0) (x : JSP793.Plane) :
+  (MeasureTheory.Measure.map (JSP793.Max.chord (JSP793.Max.arc w) x)
+        (JSP793.Max.σ.prod JSP793.Max.σ)).AbsolutelyContinuous
+    MeasureTheory.volume
+'JSP793.Max.chord_ac' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.square_avg {v : ℝ → JSP793.Plane} {d : JSP793.Max.Fn} (hv : Measurable v) (hd : Measurable d)
+  (hi : MeasureTheory.Integrable d MeasureTheory.volume) (hb : ∀ (x : JSP793.Plane), ‖d x‖ ≤ 1) :
+  ∫ (x : JSP793.Plane), JSP793.Max.avg v d x * JSP793.Max.avg v d x = ∫ (x : JSP793.Plane), d x * JSP793.Max.twice v d x
+'JSP793.Max.square_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.twice_b {d : JSP793.Max.Fn} (hb : ∀ (x : JSP793.Plane), ‖d x‖ ≤ 1) (v : ℝ → JSP793.Plane)
+  (x : JSP793.Plane) : ‖JSP793.Max.twice v d x‖ ≤ 4
+'JSP793.Max.twice_b' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.smooth_limit {R : ℝ} {f : JSP793.Max.Fn} {u : ℕ → JSP793.Max.Fn} (hu : ∀ (n : ℕ), JSP793.Max.OnDisk R (u n))
+  (hf : JSP793.Max.OnDisk R f) (ht : JSP793.Max.Weak R u f) {w : JSP793.Plane} (hw : w ≠ 0) :
+  Filter.Tendsto
+    (fun n =>
+      ∫ (x : JSP793.Plane),
+        JSP793.Max.avg (JSP793.Max.arc w) (u n - f) x * JSP793.Max.avg (JSP793.Max.arc w) (u n - f) x)
+    Filter.atTop (nhds 0)
+'JSP793.Max.smooth_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.arc_zero_avg {f : JSP793.Max.Fn} (hu : JSP793.Max.UnitFn f) (ha : JSP793.Avoids (JSP793.Max.posSet f))
+  {k : ℕ} (hk : 0 < k) {w : JSP793.Plane} (hw : ‖w‖ = ↑k) (x : JSP793.Plane) (hx : 0 < f x) :
+  JSP793.Max.avg (JSP793.Max.arc w) f x = 0
+'JSP793.Max.arc_zero_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.no_overlap {R : ℝ} {f : JSP793.Max.Fn} {u : ℕ → JSP793.Max.Fn} (hu : ∀ (n : ℕ), JSP793.Max.OnDisk R (u n))
+  (ha : ∀ (n : ℕ), JSP793.Avoids (JSP793.Max.posSet (u n))) (hf : JSP793.Max.OnDisk R f) (ht : JSP793.Max.Weak R u f)
+  {k : ℕ} (hk : 0 < k) {w : JSP793.Plane} (hw : ‖w‖ = ↑k) :
+  ∀ᵐ (t : ℝ) ∂JSP793.Max.σ, ∀ᵐ (x : JSP793.Plane), ¬(0 < f x ∧ 0 < f (x + JSP793.Max.arc w t))
+'JSP793.Max.no_overlap' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.core {S : Set JSP793.Plane} (hm : MeasurableSet S) :
+  ∃ T ⊆ S, MeasurableSet T ∧ MeasureTheory.volume T = MeasureTheory.volume S ∧ ∀ x ∈ T, JSP793.Max.thick S x
+'JSP793.Max.core' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.arc_cont (w : JSP793.Plane) : Continuous (JSP793.Max.arc w)
+'JSP793.Max.arc_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.close_shift {w : JSP793.Plane} {r : ℝ} (hr : 0 < r) {p : ℝ → Prop} (hp : ∀ᵐ (t : ℝ) ∂JSP793.Max.σ, p t) :
+  ∃ t, dist (JSP793.Max.arc w t) w < r ∧ p t
+'JSP793.Max.close_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.cb_area (x : JSP793.Plane) {r : ℝ} (hr : 0 ≤ r) :
+  MeasureTheory.volume.real (Metric.closedBall x r) = Real.pi * r ^ 2
+'JSP793.Max.cb_area' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.overlap {S : Set JSP793.Plane} (hm : MeasurableSet S) {x y : JSP793.Plane} (hx : JSP793.Max.thick S x)
+  (hy : JSP793.Max.thick S y)
+  (hd : ∀ᵐ (t : ℝ) ∂JSP793.Max.σ, ∀ᵐ (z : JSP793.Plane), ¬(z ∈ S ∧ z + JSP793.Max.arc (y - x) t ∈ S)) : False
+'JSP793.Max.overlap' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.Max.attain {R : ℝ} (hR : 0 ≤ R) : JSP793.M R ∈ JSP793.Areas R
+'JSP793.Max.attain' depends on axioms: [propext, Classical.choice, Quot.sound]
