@@ -1,0 +1,25 @@
+name = "JSP793"
+defaultTargets = ["Solution", "Audit"]
+
+[leanOptions]
+maxHeartbeats = 0
+maxRecDepth = 4000
+synthInstance.maxHeartbeats = 20000
+synthInstance.maxSize = 128
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.27.0"
+
+[[lean_lib]]
+name = "Erdos953Formalization"
+
+[[lean_lib]]
+name = "JSP793"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "Audit"

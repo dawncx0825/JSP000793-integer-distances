@@ -32,3 +32,18 @@ python3 paper/verify.py
 ```
 
 The second command uses only the standard library. Run with assertions enabled. It checks 33,583,004 unordered pairs of rectangles over depths 1–3 and 8,256 level bounds through depth 128. These checks cover the fixed-base construction. The all-depth arguments are in the paper.
+
+## Lean 4 verification
+
+[Proof entry](lean/Solution.lean) · [Build and proof map](lean/README.md) · [Axiom audit](lean/axioms.log)
+
+| Statement | Lean declaration |
+| --- | --- |
+| Area order for every real radius at least 1000 | `JSP793.area_order` |
+| Uniform packing order for every fixed positive bound on the product of square-root spacing and log radius | `JSP793.uniform_order` |
+| Explicit exponential lower bound, already for radii at least 1000 | `JSP793.lower_N` |
+| Attainment of the finite packing maximum for radii at least 1 and spacings strictly between 0 and 1/10 | `JSP793.packing_max` |
+
+Run `bash lean/verify.sh` from a fresh checkout with elan, curl, Git and Python 3. The build fetches and verifies [Allen Graham Hart’s upper-bound development](https://github.com/AllenGrahamHart/FormalConjectures-Bench/tree/0d031f7212150df788f4fa38c26cfc3fc729f3d0/formalizations/erdos953) at a pinned revision. This external work is credited to its author. The new lower-bound and open-disk proofs do not import a third-party lower bound.
+
+Xiru An ([@dawncx0825](https://github.com/dawncx0825)) developed this project with OpenAI Codex assistance in mathematical research, writing, formalization and verification.

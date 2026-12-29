@@ -1,0 +1,52 @@
+@[reducible] def Erdos953Formalization.Plane : Type :=
+EuclideanSpace ℝ (Fin 2)
+def JSP793.Areas : ℝ → Set ℝ :=
+fun R =>
+  {a |
+    ∃ E,
+      MeasurableSet E ∧
+        E ⊆ Metric.ball 0 R ∧ Erdos953Formalization.NoPositiveIntegerDistances E ∧ Erdos953Formalization.area E = a}
+def JSP793.Counts : ℝ → ℝ → Set ℝ :=
+fun R δ =>
+  {c |
+    ∃ P,
+      (∀ x ∈ P, dist x 0 < R) ∧
+        (∀ x ∈ P, ∀ y ∈ P, x ≠ y → Erdos953Formalization.AwayFromIntegers δ (dist x y)) ∧ ↑P.card = c}
+def JSP793.M : ℝ → ℝ :=
+fun R => sSup (JSP793.Areas R)
+def JSP793.N : ℝ → ℝ → ℝ :=
+fun R δ => sSup (JSP793.Counts R δ)
+def Erdos953Formalization.NoPositiveIntegerDistances : Set Erdos953Formalization.Plane → Prop :=
+fun A => ∀ x ∈ A, ∀ y ∈ A, x ≠ y → ∀ (n : ℕ), 0 < n → dist x y ≠ ↑n
+def Erdos953Formalization.AwayFromIntegers : ℝ → ℝ → Prop :=
+fun δ t => ∀ (n : ℤ), δ ≤ |t - ↑n|
+def Erdos953Formalization.area : Set Erdos953Formalization.Plane → ℝ :=
+fun A => (MeasureTheory.volume A).toReal
+def JSP793.coeff : ℝ :=
+1 / 100000000 / (9 * √1000)
+JSP793.area_order : ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (R : ℝ), 1000 ≤ R → c * √R ≤ JSP793.M R ∧ JSP793.M R ≤ C * √R
+JSP793.packing_order (A : ℝ) :
+  ∃ c C,
+    0 < c ∧
+      0 < C ∧
+        ∀ (R δ : ℝ),
+          1000 ≤ R →
+            0 < δ →
+              δ ≤ 1 / 100000000 →
+                √δ * Real.log R ≤ A → c * (δ ^ 2)⁻¹ * √R ≤ JSP793.N R δ ∧ JSP793.N R δ ≤ C * (δ ^ 2)⁻¹ * √R
+JSP793.lower_N {R δ : ℝ} (hR : 1000 ≤ R) (hd : 0 < δ) (hs : δ ≤ 1 / 100000000) :
+  JSP793.coeff * √R * Real.exp (-301 * √δ * Real.log R) ≤ JSP793.N R δ * δ ^ 2
+'JSP793.area_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JSP793.packing_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JSP793.lower_N' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JSP793.packing' depends on axioms: [propext, Classical.choice, Quot.sound]
+JSP793.uniform_order (A : ℝ) (hA : 0 < A) :
+  ∃ c C R₀,
+    0 < c ∧
+      0 < C ∧
+        1 ≤ R₀ ∧
+          ∀ (R δ : ℝ),
+            R₀ ≤ R → 0 < δ → √δ * Real.log R ≤ A → c * (δ ^ 2)⁻¹ * √R ≤ JSP793.N R δ ∧ JSP793.N R δ ≤ C * (δ ^ 2)⁻¹ * √R
+JSP793.packing_max {R δ : ℝ} (hR : 1 ≤ R) (hd : 0 < δ) (hs : δ < 1 / 10) : IsGreatest (JSP793.Counts R δ) (JSP793.N R δ)
+'JSP793.uniform_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JSP793.packing_max' depends on axioms: [propext, Classical.choice, Quot.sound]
